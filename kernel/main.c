@@ -81,6 +81,7 @@ enum zeroCtrlSlideState {
 };
 
 static char redir_path[128];
+static char config_path[128] = "ms0:/seplugins/zerovsh.ini";
 static char useSlide[128];
 static char slideContrast[128];
 static char ledDisable[128];
@@ -529,7 +530,7 @@ int zeroCtrlGetSlideConfig(const char *item, char *value) {
 	}
 	
 	memset(usermem, 0, 256);
-	ini_gets("SlidePlugin", item, "Disabled", usermem, sizeof(usermem), "ms0:/seplugins/zerovsh.ini");
+	ini_gets("SlidePlugin", item, "Disabled", usermem, sizeof(usermem), config_path);
 	strcpy(value, usermem);
 	
 	zeroCtrlFreeUserBuffer(cfg_id);
@@ -539,7 +540,7 @@ int zeroCtrlGetSlideConfig(const char *item, char *value) {
 //OK
 void zeroCtrlSetSlideConfig(const char *item, const char *value) {
 	k1 = pspSdkSetK1(0);
-	ini_puts("SlidePlugin", item,  value, "ms0:/seplugins/zerovsh.ini");
+	ini_puts("SlidePlugin", item,  value, config_path);
 	pspSdkSetK1(k1);
 }
 //OK
@@ -697,8 +698,40 @@ void zeroCtrlCreateBtnThread(void) {
 	}	
 }
 //OK
-int module_start(SceSize args UNUSED, void *argp UNUSED) {
+/*
+ * zerovsh.ini is looked up next to the plugin: the loader passes the plugin's
+ * own path ("ms0:/seplugins/ZeroVSH/zerovsh_patcher.prx") to module_start.
+ * Without a usable path the old fixed location in seplugins is used.
+ */
+static void zeroCtrlSetConfigPath(SceSize args, const void *argp) {
+	static const char name[] = "zerovsh.ini";
+	const char *path = argp;
+	int i, colon = -1, slash = -1;
+
+	strcpy(config_path, (model == 4) ? "ef0:/seplugins/zerovsh.ini" : "ms0:/seplugins/zerovsh.ini");
+
+	if(path == NULL || args == 0)
+		return;
+
+	// the path must be NUL-terminated within args and have "device:" and a folder
+	for(i = 0; i < (int)args && path[i] != '\0'; i++) {
+		if(path[i] == ':' && colon < 0)
+			colon = i;
+		if(path[i] == '/')
+			slash = i;
+	}
+	if(i == (int)args || colon < 0 || slash < colon)
+		return;
+	if((int)(slash + 1 + sizeof(name)) > (int)sizeof(config_path))
+		return;
+
+	memcpy(config_path, path, slash + 1);
+	strcpy(config_path + slash + 1, name);
+}
+//OK
+int module_start(SceSize args, void *argp) {
 	model = sceKernelGetModel();
+	zeroCtrlSetConfigPath(args, argp);
 
 	zeroCtrlWriteDebug("ZeroVSH Patcher v0.4\n");
 	zeroCtrlWriteDebug("Copyright 2011-2015 (C) NightStar3 and codestation\n");
@@ -706,7 +739,7 @@ int module_start(SceSize args UNUSED, void *argp UNUSED) {
 
 	zeroCtrlResolveNids();
 
-	const char *config = (model == 4) ? "ef0:/seplugins/zerovsh.ini" : "ms0:/seplugins/zerovsh.ini";
+	const char *config = config_path;
 
 	ini_gets("General", "RedirPath", "/PSP/VSH", redir_path, sizeof(redir_path), config);
 	
