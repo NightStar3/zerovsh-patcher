@@ -20,13 +20,16 @@
 #include <pspmoduleinfo.h>
 #include <psploadcore.h>
 #include <psputilsforkernel.h>
+#include <pspkernel.h>
+#include <pspsysmem_kernel.h>
+#include <pspmodulemgr.h>
 #include <string.h>
 #include "logger.h"
 
 #define MAKE_JUMP(a, f) _sw(0x08000000 | (((u32)(f) & 0x0ffffffc) >> 2), a);
 
 u32 sctrlHENFindFunction(const char *modname, const char *libname, u32 nid);
-unsigned int sceKernelQuerySystemCall(void * function);
+int sceKernelQuerySystemCall(void * function);
 
 u32 moduleprobe_nid;
 

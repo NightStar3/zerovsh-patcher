@@ -18,6 +18,8 @@
 #include <time.h>
 
 //Headers
+#include "../kernel/psploadcore.h"
+typedef struct SceLoadCoreExecFileInfo SceLoadCoreExecFileInfo; /* needed by the current SDK headers */
 #include <pspsdk.h>
 #include <psputilsforkernel.h>
 #include <pspiofilemgr.h>
@@ -116,7 +118,7 @@ int zeroCtrlDummyFunc2(void) {
 	return 0;
 }
 //OK
-int zeroCtrlGetCurrentClockLocalTime(pspTime *ptime) {
+int zeroCtrlGetCurrentClockLocalTime(ScePspDateTime *ptime) {
 	int ret, level;		
 	int k1 = pspSdkSetK1(0);	
 	
@@ -125,7 +127,7 @@ int zeroCtrlGetCurrentClockLocalTime(pspTime *ptime) {
 	
 	if(level != -1) {
 		ptime->hour = level;
-		ptime->minutes = 0;
+		ptime->minute = 0;
 	}
 	
 	pspSdkSetK1(k1);

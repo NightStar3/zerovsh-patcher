@@ -63,6 +63,47 @@
   #define _trename  rename
 #endif
 
+/* This module has no libc: small replacements for strtol() and toupper(),
+ * which the current SDK's newlib would pull in together with its ctype table. */
+static int zv_toupper(int c)
+{
+  return (c >= 'a' && c <= 'z') ? c - 'a' + 'A' : c;
+}
+
+static long zv_strtol(const char *s, char **end, int base)
+{
+  long value = 0;
+  int neg = 0, digit;
+
+  while (*s == ' ' || (*s >= '\t' && *s <= '\r'))
+    s++;
+  if (*s == '-' || *s == '+')
+    neg = (*s++ == '-');
+  if (base == 16 && s[0] == '0' && (s[1] == 'x' || s[1] == 'X'))
+    s += 2;
+  for (;; s++) {
+    if (*s >= '0' && *s <= '9')
+      digit = *s - '0';
+    else if (*s >= 'a' && *s <= 'f')
+      digit = *s - 'a' + 10;
+    else if (*s >= 'A' && *s <= 'F')
+      digit = *s - 'A' + 10;
+    else
+      break;
+    if (digit >= base)
+      break;
+    value = value * base + digit;
+  }
+  if (end != NULL)
+    *end = (char *)s;
+  return neg ? -value : value;
+}
+
+#undef _tcstol
+#define _tcstol zv_strtol
+#undef toupper
+#define toupper zv_toupper
+
 #if defined __linux || defined __linux__
   #define __LINUX__
 #endif
@@ -73,6 +114,10 @@
   #if defined __LINUX__ || defined __FreeBSD__ || defined __OpenBSD__ || defined __APPLE__
     #define strnicmp  strncasecmp
   #endif
+#endif
+
+#if defined PORTABLE_STRNICMP
+int strnicmp(const char *s1, const char *s2, size_t n);
 #endif
 
 #if !defined INI_LINETERM
